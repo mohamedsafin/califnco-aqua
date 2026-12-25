@@ -1,0 +1,8 @@
+{
+  "name": "@califnco/shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Types, pricing rules and product catalog shared by the mobile app, admin/API and scripts",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

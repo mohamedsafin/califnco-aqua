@@ -1,0 +1,208 @@
+{
+  "name": "Califnco – Daily AI product post (Instagram + WhatsApp Status)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Every day 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.API_BASE_URL }}/api/automation/next-product",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-automation-secret", "value": "={{ $env.AUTOMATION_SECRET }}" }]
+        },
+        "options": { "timeout": 30000 }
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Get next product",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "=Bearer {{ $env.GROQ_API_KEY }}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.8, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: 'You are the social media manager for Califnco Aqua, a water purifier brand in Chennai, India. Reply ONLY with JSON: {\"caption\": string (60-110 words, warm and benefit-led, 2-3 emojis, ends with a call to action to order on the Califnco Aqua app), \"hashtags\": string[] (15-20 relevant hashtags mixing product, health, India and Chennai tags), \"image_prompt\": string (a photorealistic lifestyle scene showing this exact product in a modern Indian home, natural light, no people faces, no text)}' }, { role: 'user', content: 'Write today\\'s Instagram post for this product: ' + JSON.stringify($json.data) } ] }) }}",
+        "options": { "timeout": 60000 }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Groq: caption + hashtags",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const product = $('Get next product').first().json.data;\nconst raw = $input.first().json.choices[0].message.content;\nlet ai;\ntry { ai = JSON.parse(raw); } catch (e) { ai = { caption: raw, hashtags: [] }; }\nconst tags = (ai.hashtags || [])\n  .map(t => String(t).trim().replace(/\\s+/g, ''))\n  .filter(Boolean)\n  .map(t => (t.startsWith('#') ? t : '#' + t))\n  .slice(0, 20);\nconst caption = [\n  ai.caption,\n  '',\n  `💧 ${product.name}`,\n  `💰 ${product.price} (MRP ${product.mrp})`,\n  '📲 Order now on the Califnco Aqua app',\n  '',\n  tags.join(' ')\n].join('\\n').slice(0, 2150);\nconst imagePrompt = (ai.image_prompt || `a ${product.name} water purifier product in a modern Indian kitchen`) +\n  ', photorealistic product photography, natural daylight, high detail, square composition, no text, no logo, no watermark';\nreturn [{ json: { product, caption, hashtags: tags, imagePrompt } }];"
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Build caption + image prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.cloudflare.com/client/v4/accounts/{{ $env.CF_ACCOUNT_ID }}/ai/run/@cf/black-forest-labs/flux-1-schnell",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "=Bearer {{ $env.CF_API_TOKEN }}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ prompt: $json.imagePrompt, steps: 8 }) }}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "AI image (FLUX)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.cloudinary.com/v1_1/{{ $env.CLOUDINARY_CLOUD_NAME }}/image/upload",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            { "name": "file", "value": "=data:image/jpeg;base64,{{ $json.result.image }}" },
+            { "name": "upload_preset", "value": "={{ $env.CLOUDINARY_UPLOAD_PRESET }}" },
+            { "name": "folder", "value": "califnco/social" }
+          ]
+        },
+        "options": { "timeout": 60000 }
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Upload to Cloudinary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $env.GRAPH_API_VERSION || 'v21.0' }}/{{ $env.IG_USER_ID }}/media",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            { "name": "image_url", "value": "={{ $json.secure_url.replace('/upload/', '/upload/f_jpg,q_90,w_1080,h_1080,c_fill/') }}" },
+            { "name": "caption", "value": "={{ $('Build caption + image prompt').first().json.caption }}" },
+            { "name": "access_token", "value": "={{ $env.IG_ACCESS_TOKEN }}" }
+          ]
+        },
+        "options": { "timeout": 60000 }
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Instagram: create media",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1320, 300]
+    },
+    {
+      "parameters": { "amount": 20, "unit": "seconds" },
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Wait for IG processing",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1540, 300],
+      "webhookId": "a1b2c3d4-0008-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{ $env.GRAPH_API_VERSION || 'v21.0' }}/{{ $env.IG_USER_ID }}/media_publish",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            { "name": "creation_id", "value": "={{ $('Instagram: create media').first().json.id }}" },
+            { "name": "access_token", "value": "={{ $env.IG_ACCESS_TOKEN }}" }
+          ]
+        },
+        "options": { "timeout": 60000 }
+      },
+      "id": "a1b2c3d4-0009-4000-8000-000000000009",
+      "name": "Instagram: publish",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1760, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Bonus: post the same product to WhatsApp Status through WAHA.\n// Tries an image status first; if this WAHA tier/engine doesn't support it, falls back to a text status.\n// Never fails the workflow — Instagram is the primary channel.\nconst img = $('Upload to Cloudinary').first().json.secure_url.replace('/upload/', '/upload/f_jpg,w_1080/');\nconst caption = $('Build caption + image prompt').first().json.caption;\nconst base = $env.WAHA_URL || 'http://waha:3000';\nconst session = $env.WAHA_SESSION || 'default';\nconst headers = { 'X-Api-Key': $env.WAHA_API_KEY || '', 'Content-Type': 'application/json' };\nlet whatsappStatus = 'skipped';\nlet detail = '';\nif ($env.WAHA_API_KEY) {\n  try {\n    await this.helpers.httpRequest({ method: 'POST', url: `${base}/api/${session}/status/image`, headers, json: true,\n      body: { file: { mimetype: 'image/jpeg', filename: 'product.jpg', url: img }, caption: caption.slice(0, 700) } });\n    whatsappStatus = 'posted';\n    detail = 'image';\n  } catch (e) {\n    try {\n      await this.helpers.httpRequest({ method: 'POST', url: `${base}/api/${session}/status/text`, headers, json: true,\n        body: { text: caption.slice(0, 600) + '\\n\\n' + img, backgroundColor: '#0E7490', font: 1 } });\n      whatsappStatus = 'posted';\n      detail = 'text fallback: ' + (e.message || e);\n    } catch (e2) {\n      whatsappStatus = 'failed';\n      detail = String(e2.message || e2);\n    }\n  }\n}\nreturn [{ json: { whatsappStatus, detail } }];"
+      },
+      "id": "a1b2c3d4-0010-4000-8000-000000000010",
+      "name": "WhatsApp Status (WAHA)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1980, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.API_BASE_URL }}/api/automation/mark-posted",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-automation-secret", "value": "={{ $env.AUTOMATION_SECRET }}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ productId: $('Build caption + image prompt').first().json.product.id, caption: $('Build caption + image prompt').first().json.caption, imageUrl: $('Upload to Cloudinary').first().json.secure_url, igMediaId: $('Instagram: publish').first().json.id, whatsappStatus: $json.whatsappStatus }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0011-4000-8000-000000000011",
+      "name": "Mark product as posted",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2200, 300]
+    }
+  ],
+  "connections": {
+    "Every day 9 AM": { "main": [[{ "node": "Get next product", "type": "main", "index": 0 }]] },
+    "Get next product": { "main": [[{ "node": "Groq: caption + hashtags", "type": "main", "index": 0 }]] },
+    "Groq: caption + hashtags": { "main": [[{ "node": "Build caption + image prompt", "type": "main", "index": 0 }]] },
+    "Build caption + image prompt": { "main": [[{ "node": "AI image (FLUX)", "type": "main", "index": 0 }]] },
+    "AI image (FLUX)": { "main": [[{ "node": "Upload to Cloudinary", "type": "main", "index": 0 }]] },
+    "Upload to Cloudinary": { "main": [[{ "node": "Instagram: create media", "type": "main", "index": 0 }]] },
+    "Instagram: create media": { "main": [[{ "node": "Wait for IG processing", "type": "main", "index": 0 }]] },
+    "Wait for IG processing": { "main": [[{ "node": "Instagram: publish", "type": "main", "index": 0 }]] },
+    "Instagram: publish": { "main": [[{ "node": "WhatsApp Status (WAHA)", "type": "main", "index": 0 }]] },
+    "WhatsApp Status (WAHA)": { "main": [[{ "node": "Mark product as posted", "type": "main", "index": 0 }]] }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true,
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {}
+}

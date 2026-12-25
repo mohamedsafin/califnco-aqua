@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+secrets/
+*.keystore
+*.jks
+service-account*.json
+scripts/out/
+.vercel/
+.expo/
+dist/
+.next/
+.DS_Store

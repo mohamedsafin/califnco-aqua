@@ -1,0 +1,22 @@
+{
+  "name": "califnco-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "images": "tsx generate-images.ts",
+    "seed": "tsx seed-products.ts",
+    "set-admin": "tsx set-admin.ts",
+    "test": "tsx test-logic.ts",
+    "check-catalog": "tsx check-catalog.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "firebase-admin": "^14.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
