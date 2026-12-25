@@ -18,6 +18,20 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
   },
+  // CORS for the routes the customer app calls. The Android app doesn't need it, but the browser
+  // preview (expo web on localhost) does. Auth is a Bearer ID token (no cookies), so "*" is safe.
+  async headers() {
+    const cors = [
+      { key: "Access-Control-Allow-Origin", value: "*" },
+      { key: "Access-Control-Allow-Methods", value: "GET, POST, OPTIONS" },
+      { key: "Access-Control-Allow-Headers", value: "Content-Type, Authorization" },
+      { key: "Access-Control-Max-Age", value: "86400" },
+    ];
+    return [
+      { source: "/api/users/:path*", headers: cors },
+      { source: "/api/orders/:path*", headers: cors },
+    ];
+  },
 };
 
 export default nextConfig;

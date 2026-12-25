@@ -43,6 +43,9 @@ Check current package versions and APIs when you install them (`npx expo install
 ## Version gotchas found while building
 - Expo SDK 58 / RN 0.88 / React 19.3: type refs as `React.ComponentRef<typeof TextInput>`. Import `WebView` from `src/components/WebViewCompat.tsx`, never from `react-native-webview` directly: its class typings collapse props to `never`.
 - react-native-gesture-handler v3 uses the hook API (`usePinchGesture`, `usePanGesture`, `useTapGesture`, `useSimultaneousGestures`, `useExclusiveGestures`). Events are flat (`e.scale`, `e.translationX`). Callbacks are `onUpdate`/`onDeactivate`.
+- Cloudflare Workers AI `@cf/black-forest-labs/flux-1-schnell` accepts only `{prompt, steps}`. Sending `seed` returns error 5006 "unevaluated properties". The image is returned base64 in `result.image`.
+- Vercel: the project is linked at the repo root (`.vercel/`), with rootDirectory `apps/admin`, Node 24.x and source files outside the root allowed (`packages/shared`). Anchor `.vercelignore` entries with `/`. An unanchored `automation` also drops `apps/admin/app/api/automation`.
+- Vercel runtime cannot `require()` ESM-only `jose@6` (pulled in by firebase-admin → jwks-rsa), which gives ERR_REQUIRE_ESM. Fixed with `"overrides": {"jwks-rsa": {"jose": "^5.10.0"}}` in apps/admin/package.json. jwks-rsa only uses importJWK/exportSPKI. Don't remove it.
 - Firebase Auth's RN persistence: `getReactNativePersistence` types come through the tsconfig path override `@firebase/auth` → `dist/rn/index.rn.d.ts`.
 - Next 16: route-handler `params` is a Promise (`{ params }: { params: Promise<{ id: string }> }`). The react-hooks lint rule forbids synchronous `setState` in effects.
 - Firestore transactions: do **all reads before any writes**.

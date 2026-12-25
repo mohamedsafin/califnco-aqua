@@ -1,0 +1,18 @@
+# Vercel only needs apps/admin + packages/shared. Never upload secrets or other apps.
+# Leading "/" anchors to the repo root. Without it, "automation" would also drop apps/admin/app/api/automation.
+node_modules
+**/node_modules
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+/secrets
+service-account*.json
+/apps/mobile
+/automation
+/scripts
+/docs
+/.claude
+**/.next
+.expo

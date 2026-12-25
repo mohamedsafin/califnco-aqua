@@ -12,3 +12,5 @@ scripts/out/
 dist/
 .next/
 .DS_Store
+
+.vercel

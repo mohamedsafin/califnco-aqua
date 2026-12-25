@@ -28,7 +28,8 @@ function prompt(visual: string) {
   return `professional e-commerce product photograph of a ${visual}, centered, full product visible, pure white seamless background, soft studio lighting, subtle shadow, photorealistic, high detail, 4k, no text, no logo, no watermark, no people`;
 }
 
-async function generateCloudflare(p: string, seed: number): Promise<Buffer> {
+// flux-1-schnell on Workers AI rejects a `seed` field (schema: prompt + steps only); output already varies per call.
+async function generateCloudflare(p: string): Promise<Buffer> {
   const acct = requireEnv('CLOUDFLARE_ACCOUNT_ID');
   const token = requireEnv('CLOUDFLARE_API_TOKEN');
   const res = await fetch(
@@ -36,7 +37,7 @@ async function generateCloudflare(p: string, seed: number): Promise<Buffer> {
     {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: p, steps: 8, seed }),
+      body: JSON.stringify({ prompt: p, steps: 8 }),
     },
   );
   const json: any = await res.json();
@@ -52,7 +53,7 @@ async function generatePollinations(p: string, seed: number): Promise<Buffer> {
 }
 
 async function generate(p: string, seed: number): Promise<Buffer> {
-  if (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN) return generateCloudflare(p, seed);
+  if (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN) return generateCloudflare(p);
   return generatePollinations(p, seed);
 }
 

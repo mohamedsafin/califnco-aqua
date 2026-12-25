@@ -3,6 +3,7 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
@@ -13,6 +14,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function useNotificationTaps() {
   useEffect(() => {
+    if (Platform.OS === 'web') return; // push notifications are Android-only; the web build is a laptop preview
     const open = (data: Record<string, unknown> | undefined) => {
       if (data?.type === 'order' && typeof data.orderId === 'string') router.push(`/order/${data.orderId}`);
       if (data?.type === 'service') router.push('/(tabs)/orders?tab=service');

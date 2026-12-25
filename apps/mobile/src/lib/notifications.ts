@@ -18,6 +18,7 @@ Notifications.setNotificationHandler({
 });
 
 export async function registerForPush(uid: string): Promise<string | null> {
+  if (Platform.OS === 'web') return null; // FCM push is Android-only; web is just the laptop preview
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('orders', {

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
@@ -44,8 +44,15 @@ export default function Register() {
     setBusy(true);
     try {
       if (!completing) {
-        const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        await updateProfile(cred.user, { displayName: name.trim() });
+        try {
+          const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+          await updateProfile(cred.user, { displayName: name.trim() });
+        } catch (e) {
+          // An earlier attempt may have created the login but failed to save the profile.
+          // Same email and password: sign in and finish the profile instead of getting stuck.
+          if ((e as { code?: string }).code !== 'auth/email-already-in-use') throw e;
+          await signInWithEmailAndPassword(auth, email.trim(), password);
+        }
       }
       await apiPost('/api/users/bootstrap', {
         name: name.trim(),
