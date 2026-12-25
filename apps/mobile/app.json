@@ -21,9 +21,17 @@
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS",
         "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "plugins": [
       "expo-router",
@@ -63,6 +71,13 @@
         }
       }
     },
-    "owner": "mohamedsafin"
+    "owner": "mohamedsafin",
+    "updates": {
+      "url": "https://u.expo.dev/32db47d6-c7c7-42c2-99a9-eebbe9184103"
+    },
+    "ios": {},
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }

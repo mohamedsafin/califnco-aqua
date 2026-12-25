@@ -3,7 +3,7 @@
 // The result is sent back with postMessage and then verified by our server (signature check).
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo } from 'react';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from './WebViewCompat';
 import { useTheme } from '@/theme';
@@ -25,6 +25,32 @@ type Props = {
   onSuccess: (r: RazorpaySuccess) => void;
   onDismiss: (reason: 'cancelled' | 'failed', message?: string) => void;
 };
+
+// Pages the WebView may load itself. Anything else (upi://, intent://, tez://, phonepe://, …) is an
+// app link from Razorpay's "pay with UPI app" flow. Loading it in the WebView gives
+// net::ERR_UNKNOWN_URL_SCHEME, so we hand it to Android instead and keep the checkout page open.
+const WEB_SCHEMES = /^(https?|about|data|blob|javascript):/i;
+
+// Android "intent://…#Intent;scheme=upi;package=…;end" → "upi://…". RN's Linking can't open intent: URIs.
+function intentToUrl(url: string): string {
+  const m = url.match(/^intent:\/\/([^#]*)#Intent;(.*)end/i);
+  if (!m) return url;
+  const scheme = m[2].match(/(?:^|;)scheme=([^;]+)/i)?.[1];
+  const fallback = m[2].match(/(?:^|;)S\.browser_fallback_url=([^;]+)/i)?.[1];
+  if (scheme) return `${scheme}://${m[1]}`;
+  return fallback ? decodeURIComponent(fallback) : url;
+}
+
+async function openExternal(url: string) {
+  try {
+    await Linking.openURL(intentToUrl(url));
+  } catch {
+    Alert.alert(
+      'Use a test payment method',
+      'Razorpay is in test mode, so UPI apps can’t complete the payment.\n\nChoose UPI → enter UPI ID: success@razorpay\nor pay by card: 4111 1111 1111 1111, any future expiry, any CVV.',
+    );
+  }
+}
 
 export function RazorpayCheckout({ session, onSuccess, onDismiss }: Props) {
   const { colors } = useTheme();
@@ -77,6 +103,11 @@ export function RazorpayCheckout({ session, onSuccess, onDismiss }: Props) {
             setSupportMultipleWindows={false}
             startInLoadingState
             renderLoading={() => <ActivityIndicator style={{ flex: 1 }} color={colors.primary} />}
+            onShouldStartLoadWithRequest={(req) => {
+              if (WEB_SCHEMES.test(req.url)) return true;
+              void openExternal(req.url);
+              return false;
+            }}
             onMessage={(e) => {
               const m = JSON.parse(e.nativeEvent.data);
               if (m.type === 'success') onSuccess(m.data);
