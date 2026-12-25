@@ -68,6 +68,9 @@ export function RazorpayCheckout({ session, onSuccess, onDismiss }: Props) {
       prefill: session.prefill,
       notes: { orderId: session.orderId },
       theme: { color: '#0E7490' },
+      // Test mode can't be paid through real UPI apps (and UPI-ID collect is no longer offered),
+      // so hide UPI for rzp_test_ keys and leave card/netbanking/wallet. Live keys show everything.
+      ...(session.keyId.startsWith('rzp_test_') ? { config: { display: { hide: [{ method: 'upi' }], preferences: { show_default_blocks: true } } } } : {}),
     };
     return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script></head>
