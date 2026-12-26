@@ -45,7 +45,7 @@ cd ..\mobile; npm install; npx expo start    # app
 | Dealer (approved) | | |
 | Admin | | |
 
-Razorpay test card: `4111 1111 1111 1111`, any future expiry, any CVV. UPI: `success@razorpay`.
+Razorpay test card: `4386 2894 0766 0153` (Indian Visa; 4111… is treated as international and rejected), any future expiry, any CVV. UPI: `success@razorpay`.
 
 ## Free-tier substitutions
 See [docs/ALTERNATIVES.md](docs/ALTERNATIVES.md).

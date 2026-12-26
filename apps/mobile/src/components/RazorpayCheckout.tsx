@@ -47,7 +47,7 @@ async function openExternal(url: string) {
   } catch {
     Alert.alert(
       'Use a test payment method',
-      'Razorpay is in test mode, so UPI apps can’t complete the payment.\n\nChoose UPI → enter UPI ID: success@razorpay\nor pay by card: 4111 1111 1111 1111, any future expiry, any CVV.',
+      'Razorpay is in test mode, so UPI apps can’t complete the payment.\n\nChoose UPI → enter UPI ID: success@razorpay\nor pay by card: 4386 2894 0766 0153, any future expiry, any CVV.',
     );
   }
 }

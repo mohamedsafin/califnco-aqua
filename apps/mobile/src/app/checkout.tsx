@@ -92,7 +92,7 @@ export default function Checkout() {
         <Card style={{ flexDirection: 'row', gap: spacing.md, backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}>
           <Ionicons name="information-circle" size={20} color={colors.primary} />
           <Text variant="caption" color={colors.primary} style={{ flex: 1 }}>
-            Test mode: use card 4111 1111 1111 1111, any future expiry and any CVV, or UPI ID success@razorpay.
+            Test mode: use card 4386 2894 0766 0153 (or 5267 3181 8797 5449), any future expiry, any CVV, any OTP.
           </Text>
         </Card>
 

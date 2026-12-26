@@ -141,87 +141,6 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "=https://{{ $env.IG_GRAPH_HOST || 'graph.facebook.com' }}/{{ $env.GRAPH_API_VERSION || 'v21.0' }}/{{ $env.IG_USER_ID }}/media",
-        "sendBody": true,
-        "contentType": "form-urlencoded",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "image_url",
-              "value": "={{ $json.secure_url.replace('/upload/', '/upload/f_jpg,q_90,w_1080,h_1080,c_fill/') }}"
-            },
-            {
-              "name": "caption",
-              "value": "={{ $('Build caption + image prompt').first().json.caption }}"
-            },
-            {
-              "name": "access_token",
-              "value": "={{ $env.IG_ACCESS_TOKEN }}"
-            }
-          ]
-        },
-        "options": {
-          "timeout": 60000
-        }
-      },
-      "id": "a1b2c3d4-0007-4000-8000-000000000007",
-      "name": "Instagram: create media",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1320,
-        300
-      ]
-    },
-    {
-      "parameters": {
-        "amount": 20,
-        "unit": "seconds"
-      },
-      "id": "a1b2c3d4-0008-4000-8000-000000000008",
-      "name": "Wait for IG processing",
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [
-        1540,
-        300
-      ],
-      "webhookId": "a1b2c3d4-0008-4000-8000-0000000000aa"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "=https://{{ $env.IG_GRAPH_HOST || 'graph.facebook.com' }}/{{ $env.GRAPH_API_VERSION || 'v21.0' }}/{{ $env.IG_USER_ID }}/media_publish",
-        "sendBody": true,
-        "contentType": "form-urlencoded",
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "creation_id",
-              "value": "={{ $('Instagram: create media').first().json.id }}"
-            },
-            {
-              "name": "access_token",
-              "value": "={{ $env.IG_ACCESS_TOKEN }}"
-            }
-          ]
-        },
-        "options": {
-          "timeout": 60000
-        }
-      },
-      "id": "a1b2c3d4-0009-4000-8000-000000000009",
-      "name": "Instagram: publish",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1760,
-        300
-      ]
-    },
-    {
-      "parameters": {
         "jsCode": "// Bonus: post the same product to WhatsApp Status through WAHA.\n// Tries an image status first; if this WAHA tier/engine doesn't support it, falls back to a text status.\n// Never fails the workflow — Instagram is the primary channel.\nconst img = $('Upload to Cloudinary').first().json.secure_url.replace('/upload/', '/upload/f_jpg,w_1080/');\nconst caption = $('Build caption + image prompt').first().json.caption;\nconst base = $env.WAHA_URL || 'http://waha:3000';\nconst session = $env.WAHA_SESSION || 'default';\nconst headers = { 'X-Api-Key': $env.WAHA_API_KEY || '', 'Content-Type': 'application/json' };\nlet whatsappStatus = 'skipped';\nlet detail = '';\nif ($env.WAHA_API_KEY) {\n  try {\n    await this.helpers.httpRequest({ method: 'POST', url: `${base}/api/${session}/status/image`, headers, json: true,\n      body: { file: { mimetype: 'image/jpeg', filename: 'product.jpg', url: img }, caption: caption.slice(0, 700) } });\n    whatsappStatus = 'posted';\n    detail = 'image';\n  } catch (e) {\n    try {\n      await this.helpers.httpRequest({ method: 'POST', url: `${base}/api/${session}/status/text`, headers, json: true,\n        body: { text: caption.slice(0, 600) + '\\n\\n' + img, backgroundColor: '#0E7490', font: 1 } });\n      whatsappStatus = 'posted';\n      detail = 'text fallback: ' + (e.message || e);\n    } catch (e2) {\n      whatsappStatus = 'failed';\n      detail = String(e2.message || e2);\n    }\n  }\n}\nreturn [{ json: { whatsappStatus, detail } }];"
       },
       "id": "a1b2c3d4-0010-4000-8000-000000000010",
@@ -229,7 +148,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1980,
+        1540,
         300
       ]
     },
@@ -256,7 +175,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2200,
+        1760,
         300
       ]
     },
@@ -270,6 +189,19 @@
         480
       ],
       "parameters": {}
+    },
+    {
+      "id": "a1b2c3d4-0009-4000-8000-000000000009",
+      "name": "Instagram: publish",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Publish today's post to Instagram. Two routes:\n// - MAKE_WEBHOOK_URL set: send image + caption to a Make.com scenario (Webhook -> Instagram for Business -> Webhook response).\n//   Used because Meta put our new developer app on hold; Make publishes through its own approved Meta app.\n// - otherwise: Instagram Graph API directly (create container -> wait until FINISHED -> media_publish).\nconst imageUrl = $('Upload to Cloudinary').first().json.secure_url.replace('/upload/', '/upload/f_jpg,q_90,w_1080,h_1080,c_fill/');\nconst post = $('Build caption + image prompt').first().json;\nconst caption = post.caption;\n\nif ($env.MAKE_WEBHOOK_URL) {\n  const res = await this.helpers.httpRequest({\n    method: 'POST', url: $env.MAKE_WEBHOOK_URL, json: true, timeout: 180000,\n    body: { image_url: imageUrl, caption, product_id: post.product.id, product_name: post.product.name },\n  });\n  const id = (res && (res.id || res.media_id || res.instagram_id)) || null;\n  if (res && res.error) throw new Error('Make.com: ' + JSON.stringify(res.error));\n  return [{ json: { id: id || 'posted-via-make', via: 'make.com', imageUrl, makeResponse: res } }];\n}\n\nif (!$env.IG_USER_ID || !$env.IG_ACCESS_TOKEN) throw new Error('Set MAKE_WEBHOOK_URL, or IG_USER_ID + IG_ACCESS_TOKEN');\nconst base = `https://${$env.IG_GRAPH_HOST || 'graph.facebook.com'}/${$env.GRAPH_API_VERSION || 'v21.0'}/${$env.IG_USER_ID}`;\nconst token = $env.IG_ACCESS_TOKEN;\nconst created = await this.helpers.httpRequest({ method: 'POST', url: base + '/media', json: true, body: { image_url: imageUrl, caption, access_token: token } });\nconst host = `https://${$env.IG_GRAPH_HOST || 'graph.facebook.com'}/${$env.GRAPH_API_VERSION || 'v21.0'}`;\nlet status = 'IN_PROGRESS';\nfor (let i = 0; i < 20 && status !== 'FINISHED'; i++) {\n  const s = await this.helpers.httpRequest({ method: 'GET', url: `${host}/${created.id}?fields=status_code&access_token=${encodeURIComponent(token)}`, json: true });\n  status = s.status_code;\n  if (status === 'ERROR' || status === 'EXPIRED') throw new Error('Instagram container ' + status);\n  if (status !== 'FINISHED') await new Promise((r) => setTimeout(r, 3000));\n}\nconst published = await this.helpers.httpRequest({ method: 'POST', url: base + '/media_publish', json: true, body: { creation_id: created.id, access_token: token } });\nreturn [{ json: { id: published.id, via: 'graph-api', imageUrl } }];"
+      }
     }
   ],
   "connections": {
@@ -329,28 +261,6 @@
       ]
     },
     "Upload to Cloudinary": {
-      "main": [
-        [
-          {
-            "node": "Instagram: create media",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Instagram: create media": {
-      "main": [
-        [
-          {
-            "node": "Wait for IG processing",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Wait for IG processing": {
       "main": [
         [
           {
